@@ -35,13 +35,13 @@ the runtime also verifies cartridge metadata and PRG identity. `NESRECOMP_ROOT`
 and `NESRECOMP_RECOMP_UI` can name other checkouts, and cross builds accept
 `NESRECOMP_HOST_COMPILER` pointing to a runnable host compiler.
 
-Keep the old generated sources and select them explicitly with
-`-DNESRECOMP_BACKEND=legacy` in a separate build directory. Legacy save states
-cannot be loaded by the cycle backend; its cartridge shortcut slot uses
+The earlier function-level (legacy) backend is no longer built: it compiled
+committed generated sources, and generated code is never committed. Legacy save
+states cannot be loaded by the cycle backend; its cartridge shortcut slot uses
 `saves/<ROM stem>.cycstate`. Preserve existing saves and settings during rollout.
 Cycle-native comparisons use `nesrecomp/tools/cyc/cyc_verify.py`; `--interp-only`
-runs the cycle interpreter for diagnosis. Earlier `--verify` / `--emulated`
-Nestopia entry points remain in the legacy build.
+runs the cycle interpreter for diagnosis. The earlier `--verify` / `--emulated`
+Nestopia entry points belonged to the removed legacy build.
 
 The owner accepted the short Windows playtest on 2026-10-04. These remain
 branch previews; no merge or release has been performed. Desktop Windows checks cover a short gameplay route and runtime
@@ -130,13 +130,13 @@ chmod +x setup.sh && ./setup.sh
 This initializes the pinned [nesrecomp](https://github.com/mstan/nesrecomp)
 submodule and links the Nestopia oracle core.
 
-The committed generated sources support two independent variants. Build either
+Two independent variants build from their original ROM images. Build either
 one by selecting its region at CMake configure time:
 
 ```bash
-cmake -S . -B build-usa -G "Visual Studio 17 2022" -A x64 -DDRMARIO_REGION=usa
+cmake -S . -B build-usa -G "Visual Studio 17 2022" -A x64 -DDRMARIO_REGION=usa -DNESRECOMP_ROM="/path/to/Dr. Mario (Japan, USA) (Rev 1).nes"
 cmake --build build-usa --config Release
-cmake -S . -B build-eu -G "Visual Studio 17 2022" -A x64 -DDRMARIO_REGION=eu
+cmake -S . -B build-eu -G "Visual Studio 17 2022" -A x64 -DDRMARIO_REGION=eu -DNESRECOMP_ROM="/path/to/Dr. Mario (Europe).nes"
 cmake --build build-eu --config Release
 ```
 
@@ -144,21 +144,8 @@ Select a matching ROM at runtime. Release packages and source control contain
 no ROM. `tools/make_release.ps1` builds both Windows ZIPs;
 `tools/build-all-linux.sh` builds both Linux AppImages on Linux.
 
-### Regenerating from ROM
-
-```bash
-# Build the recompiler (one time)
-cmake -S nesrecomp/recompiler -B nesrecomp/build/recompiler -G "Visual Studio 17 2022" -A x64
-cmake --build nesrecomp/build/recompiler --config Release
-
-# Generate C code from ROM
-nesrecomp/build/recompiler/Release/NESRecomp.exe "Dr. Mario (Europe).nes" --game game.toml
-nesrecomp/build/recompiler/Release/NESRecomp.exe "Dr. Mario (Japan, USA) (Rev 1).nes" --game game-usa.toml
-
-# Build the game
-cmake --build build-usa --config Release
-cmake --build build-eu --config Release
-```
+Code generation runs at configure time from the supplied ROM, into the build
+directory; generated code is never committed.
 
 ## Architecture
 
@@ -167,7 +154,6 @@ This is a **static recompiler**, not an emulator. The original 6502 machine code
 - `game.toml` and `game-usa.toml` — region-specific recompiler configurations
 - `game.cfg` — legacy configuration (same directives, text format)
 - `extras.c` — game-specific hooks (CRC32 verification, debug server)
-- `generated/` — auto-generated C code (do not edit manually)
 - `nesrecomp/` — framework submodule ([NESRecomp](https://github.com/mstan/nesrecomp))
 - `keybinds.ini` — auto-generated controller bindings (edit to customize)
 
@@ -178,8 +164,7 @@ This is a **static recompiler**, not an emulator. The original 6502 machine code
 | Dr. Mario (Europe) | `0x9735D267` | EU build |
 | Dr. Mario (Japan, USA) (Rev 1) | `0xDE581355` | USA build |
 
-These CRCs exclude the 16-byte iNES header. The EU generated code remains
-under `generated/dr-mario_*`; the USA code is under `generated/dr-mario-usa_*`.
+These CRCs exclude the 16-byte iNES header.
 
 ## Known Limitations
 

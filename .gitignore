@@ -22,4 +22,7 @@ cycle-evidence/
 build-cycle/
 build-legacy/
 
+# Recompiler output is never committed; builds generate it in the build tree.
+/generated/
+
 cycle-evidence-pal/
