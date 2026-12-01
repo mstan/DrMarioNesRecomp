@@ -48,15 +48,12 @@ branch previews; no merge or release has been performed. Desktop Windows checks 
 menu/input/save-state behavior; other platforms and full-game completion have
 not been validated by this migration.
 
-The USA cycle target uses `DRMARIO_REGION=usa` and the Japan/USA Rev 1 (Rev A)
-ROM, headerless CRC32 `DE581355`, at NTSC timing. The European ROM (`9735D267`)
-uses `DRMARIO_REGION=eu` with proper PAL CPU/PPU/APU clocks and about 50.007 fps.
-Both region builds default to cycle mode and retain `NESRECOMP_BACKEND=legacy`.
-Use separate build directories and each variant's matching original ROM.
-The PAL branch passed 1,800-frame native/interpreter comparison at all five
-alignments, independent Mesen gameplay RAM and picture checks, state restoration,
-and window/shortcut/pacing checks. The owner accepted the EU PAL playtest on 2026-10-04. The old build examples below describe the legacy
-backend and need `-DNESRECOMP_BACKEND=legacy`.
+One game plays both regional ROMs. The Japan/USA Rev 1 (Rev A) ROM, headerless
+CRC32 `DE581355`, is the primary image and runs at NTSC timing; the European ROM
+(`9735D267`) runs with proper PAL CPU/PPU/APU clocks at about 50.007 fps. A
+build compiles each dump it is given; the player picks either ROM and the
+program compiled from it runs. The owner accepted the EU PAL playtest on
+2026-10-04.
 
 ## Acknowledgments
 
@@ -72,12 +69,11 @@ Function coverage and game logic analysis made possible by the [dr-mario-disasse
 
 ## Quick Start
 
-1. Download the `usa` or `eu` Windows ZIP from [Releases](../../releases), matching your ROM
+1. Download the Windows ZIP from [Releases](../../releases)
 2. Extract and run `DrMarioRecomp.exe`
-3. Select your matching Dr. Mario ROM when prompted — the path is saved for future launches
+3. Select your Dr. Mario ROM (USA or Europe) when prompted — the path is saved for future launches
 
-Linux users can run the matching `DrMario-usa-x86_64.AppImage` or
-`DrMario-eu-x86_64.AppImage`. No ROM is included in any release asset.
+Linux users run `DrMario-x86_64.AppImage`. No ROM is included in any release asset.
 
 ## Controls
 
@@ -130,19 +126,17 @@ chmod +x setup.sh && ./setup.sh
 This initializes the pinned [nesrecomp](https://github.com/mstan/nesrecomp)
 submodule and links the Nestopia oracle core.
 
-Two independent variants build from their original ROM images. Build either
-one by selecting its region at CMake configure time:
+Supply both original ROM images (or either one; the build carries the dumps it
+is given, sorted by their CRC32):
 
 ```bash
-cmake -S . -B build-usa -G "Visual Studio 17 2022" -A x64 -DDRMARIO_REGION=usa -DNESRECOMP_ROM="/path/to/Dr. Mario (Japan, USA) (Rev 1).nes"
-cmake --build build-usa --config Release
-cmake -S . -B build-eu -G "Visual Studio 17 2022" -A x64 -DDRMARIO_REGION=eu -DNESRECOMP_ROM="/path/to/Dr. Mario (Europe).nes"
-cmake --build build-eu --config Release
+cmake -S . -B build -DDRMARIO_USA_ROM="/path/to/Dr. Mario (Japan, USA) (Rev 1).nes" -DDRMARIO_EU_ROM="/path/to/Dr. Mario (Europe).nes"
+cmake --build build
 ```
 
-Select a matching ROM at runtime. Release packages and source control contain
-no ROM. `tools/make_release.ps1` builds both Windows ZIPs;
-`tools/build-all-linux.sh` builds both Linux AppImages on Linux.
+Release packages and source control contain no ROM. `tools/make_release.ps1
+-UsaRom <ROM> -EuRom <ROM>` builds the Windows ZIP; `tools/build-linux.sh`
+and `tools/build-macos.sh` take `NESRECOMP_USA_ROM` and `NESRECOMP_EU_ROM`.
 
 Code generation runs at configure time from the supplied ROM, into the build
 directory; generated code is never committed.
@@ -151,9 +145,7 @@ directory; generated code is never committed.
 
 This is a **static recompiler**, not an emulator. The original 6502 machine code is translated to C at build time, then compiled to native x64. The NES PPU, APU, and mapper are simulated by the runner library.
 
-- `game.toml` and `game-usa.toml` — region-specific recompiler configurations
-- `game.cfg` — legacy configuration (same directives, text format)
-- `extras.c` — game-specific hooks (CRC32 verification, debug server)
+- `game-usa.toml` (USA, NTSC) and `game.toml` (Europe, PAL) — each dump's recompiler configuration
 - `nesrecomp/` — framework submodule ([NESRecomp](https://github.com/mstan/nesrecomp))
 - `keybinds.ini` — auto-generated controller bindings (edit to customize)
 
@@ -161,8 +153,8 @@ This is a **static recompiler**, not an emulator. The original 6502 machine code
 
 | ROM | CRC32 | Status |
 |-----|-------|--------|
-| Dr. Mario (Europe) | `0x9735D267` | EU build |
-| Dr. Mario (Japan, USA) (Rev 1) | `0xDE581355` | USA build |
+| Dr. Mario (Japan, USA) (Rev 1) | `0xDE581355` | primary, NTSC |
+| Dr. Mario (Europe) | `0x9735D267` | accepted, PAL |
 
 These CRCs exclude the 16-byte iNES header.
 
@@ -197,6 +189,6 @@ components retain their own licenses.
   <a href="https://discord.gg/Ad9BwSzctP"><img src=".github/raid-discord.png" alt="Join the Retro AI Development (R.A.I.D.) Discord" width="200"></a>
 </p>
 
-Windows cycle releases: `tools/make_release.ps1 -UsaRom <NA-ROM> -EuRom
-<EU-ROM>` creates both regional ZIPs. Linux dual builds use
-`NESRECOMP_USA_ROM` and `NESRECOMP_EU_ROM`; macOS accepts `--region usa|eu`.
+Windows releases: `tools/make_release.ps1 -UsaRom <NA-ROM> -EuRom <EU-ROM>`
+creates one ZIP that plays both. Linux and macOS builds take
+`NESRECOMP_USA_ROM` and `NESRECOMP_EU_ROM`.
