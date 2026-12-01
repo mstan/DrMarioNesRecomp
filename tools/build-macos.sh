@@ -10,17 +10,14 @@ EXTRA_ARGS=""
 REGEN_CMD=""
 PREBUILD_CMD=""
 POSTBUILD_CMD=""
-PROD_CMAKE_FLAGS=( -DNESRECOMP_ENABLE_TRACE=OFF )
-DEBUG_CMAKE_FLAGS=( -DNESRECOMP_ENABLE_TRACE=ON )
+PROD_CMAKE_FLAGS=( )
+DEBUG_CMAKE_FLAGS=( -DNESRECOMP_DEV_UI=ON )
 BUNDLE_ID="com.mstan.drmariorecomp"
-REGION="${DRMARIO_REGION:-usa}"
+# Both dumps when supplied (NESRECOMP_USA_ROM, NESRECOMP_EU_ROM); one game plays either.
 nes_platform_configure() {
-    case "$REGION" in usa|eu) ;; *) echo '--region must be usa or eu' >&2; exit 2;; esac
-    FLAGS+=( "-DDRMARIO_REGION=$REGION" )
-    APP_NAME="DrMario-$REGION"; BUILD_SUFFIX="-$REGION"
-    local image="${NESRECOMP_ROM:-}"
-    if [ "$REGION" = usa ]; then image="${NESRECOMP_USA_ROM:-$image}"; else image="${NESRECOMP_EU_ROM:-$image}"; fi
-    [ -f "$image" ] || { echo 'Supply the original selected region image with --rom or NESRECOMP_ROM.' >&2; exit 2; }
-    NESRECOMP_ROM="$image"
+    [ -n "${NESRECOMP_USA_ROM:-}" ] && FLAGS+=( "-DDRMARIO_USA_ROM=$NESRECOMP_USA_ROM" )
+    [ -n "${NESRECOMP_EU_ROM:-}" ] && FLAGS+=( "-DDRMARIO_EU_ROM=$NESRECOMP_EU_ROM" )
+    [ -n "${NESRECOMP_ROM:-}" ] || NESRECOMP_ROM="${NESRECOMP_USA_ROM:-${NESRECOMP_EU_ROM:-}}"
+    [ -f "$NESRECOMP_ROM" ] || { echo 'Supply a Dr. Mario ROM with --rom, NESRECOMP_USA_ROM or NESRECOMP_EU_ROM.' >&2; exit 2; }
 }
 source "$NES_ENGINE/tools/build_cycle_macos.sh" "$@"
